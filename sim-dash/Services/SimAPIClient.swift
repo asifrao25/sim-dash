@@ -256,9 +256,9 @@ class SimAPIClient: ObservableObject {
     }
 
     /// GET /liveai/games/recent - Recent AI games
-    func recentGames(limit: Int = 20) async throws -> RecentGamesResponse {
-        print("[SimDash API] GET /liveai/games/recent?limit=\(limit)")
-        let response: RecentGamesResponse = try await getRequest(endpoint: "/liveai/games/recent?limit=\(limit)")
+    func recentGames(limit: Int = 20, period: String = "all") async throws -> RecentGamesResponse {
+        print("[SimDash API] GET /liveai/games/recent?limit=\(limit)&period=\(period)")
+        let response: RecentGamesResponse = try await getRequest(endpoint: "/liveai/games/recent?limit=\(limit)&period=\(period)")
         print("[SimDash API] Games response: \(response.gamesArray.count) games")
         return response
     }

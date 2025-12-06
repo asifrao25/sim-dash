@@ -23,10 +23,8 @@ struct GamesView: View {
                         viewModel.changePeriod(newValue)
                     }
 
-                // Stats Summary
-                if let stats = viewModel.stats {
-                    WinStatsSummary(stats: stats)
-                }
+                // Stats Summary (uses local games count for accuracy)
+                gameStatsSummary
 
                 // Win Distribution
                 if !viewModel.winsByColor.isEmpty {
@@ -75,6 +73,82 @@ struct GamesView: View {
         .onDisappear {
             viewModel.stopAutoRefresh()
         }
+    }
+
+    // MARK: - Game Stats Summary (uses local filtered games count)
+
+    private var gameStatsSummary: some View {
+        CardContainer {
+            VStack(spacing: 12) {
+                HStack {
+                    Image(systemName: "chart.bar.fill")
+                        .foregroundStyle(Color.analyticsIndigo)
+                    Text("Statistics")
+                        .font(.subheadline)
+                        .fontWeight(.medium)
+                    Spacer()
+                }
+
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+                    // Use local games count (accurate after filtering)
+                    StatItem(
+                        title: "Total Games",
+                        value: "\(viewModel.games.count)",
+                        icon: "gamecontroller.fill",
+                        color: .gamesOrange
+                    )
+
+                    // Completion rate from API stats (or calculate locally)
+                    StatItem(
+                        title: "Completion",
+                        value: completionRate,
+                        icon: "checkmark.circle.fill",
+                        color: .success
+                    )
+
+                    // Decisions from API stats
+                    StatItem(
+                        title: "Decisions",
+                        value: formattedDecisions,
+                        icon: "brain.fill",
+                        color: .learningPurple
+                    )
+
+                    // Average duration from local games
+                    StatItem(
+                        title: "Avg Duration",
+                        value: averageDuration,
+                        icon: "clock.fill",
+                        color: .controlBlue
+                    )
+                }
+            }
+        }
+    }
+
+    private var completionRate: String {
+        let completed = viewModel.games.filter { $0.winner != nil }.count
+        let total = viewModel.games.count
+        guard total > 0 else { return "0%" }
+        return "\(Int(Double(completed) / Double(total) * 100))%"
+    }
+
+    private var formattedDecisions: String {
+        let total = viewModel.stats?.totalDecisions ?? 0
+        if total >= 1_000_000 {
+            return String(format: "%.1fM", Double(total) / 1_000_000)
+        } else if total >= 1_000 {
+            return String(format: "%.1fK", Double(total) / 1_000)
+        } else {
+            return "\(total)"
+        }
+    }
+
+    private var averageDuration: String {
+        let durations = viewModel.games.compactMap { $0.durationMinutes }
+        guard !durations.isEmpty else { return "N/A" }
+        let avg = durations.reduce(0, +) / durations.count
+        return "\(avg)m"
     }
 
     // MARK: - Win Distribution Card
